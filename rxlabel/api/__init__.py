@@ -14,8 +14,8 @@ from .branches import get_branches, set_branch  # noqa: F401,E402
 from .setup import accept_terms, check_setup_status, get_terms_status, update_app_license, verify_license_key  # noqa: F401,E402
 from .clients import (  # noqa: F401,E402
     add_client, add_client_label, add_client_labels, copy_client_label_to_queue, count_client_labels, count_clients,
-    delete_client, delete_client_label, get_client_by_id, get_client_labels, get_clients, update_client,
-    update_client_label)
+    add_client_from_customer, delete_client, delete_client_label, get_client_by_id, get_client_labels, get_clients,
+    search_customers, update_client, update_client_label)
 from .labels import create_label, delete_label, get_all_labels, get_labels, update_label  # noqa: F401,E402
 from .phrases import (  # noqa: F401,E402
     get_common_instructions, get_instruction_options, get_instruction_phrases, save_instruction_options,

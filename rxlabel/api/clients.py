@@ -1,5 +1,7 @@
 """The branch's clients and their saved labels. A client belongs to one
-branch; another branch's clients are "not found"."""
+branch; another branch's clients are "not found". Each client is an ERPNext
+Customer too (rxlabel.customers): adding or editing one keeps its Customer in step,
+and a Customer (added at the POS, or another branch's) can be made a client here."""
 
 from __future__ import annotations
 
@@ -7,13 +9,13 @@ import frappe
 from rxlabel_core import queue_rules
 from rxlabel_core.errors import AppError, unique_message
 
-from .. import branches, checks, licensing, printqueue, session
+from .. import branches, checks, customers, licensing, printqueue, session
 from ..checks import number, stamp
 from .base import command
 
 CLIENT = "RxLabel Client"
 CLIENT_LABEL = "RxLabel Client Label"
-CLIENT_FIELDS = ["name", "client_name", "contact", "email", "home_address", "creation"]
+CLIENT_FIELDS = ["name", "client_name", "contact", "email", "home_address", "creation", "customer"]
 LABEL_FIELDS = ["name", "client", "product", "instructions", "warning"]
 
 
@@ -23,7 +25,7 @@ def _branch() -> str:
 
 def _client(r) -> dict:
     return {"id": r.name, "name": r.client_name, "contact": r.contact, "email": r.email,
-            "home_address": r.home_address, "created_at": stamp(r.creation)}
+            "home_address": r.home_address, "created_at": stamp(r.creation), "customer": r.customer}
 
 
 def _label(r) -> dict:
@@ -87,7 +89,9 @@ def add_client(name: str, contact: str, email: str, home_address: str | None = N
     licensing.require_active()
     values = _details(name, contact, email, home_address)
     _unique(branch, values["client_name"])
-    return frappe.get_doc({"doctype": CLIENT, "branch": branch, **values}).insert(ignore_permissions=True).name
+    customer = customers.ensure(values["client_name"], values["contact"], values["email"])
+    return frappe.get_doc({"doctype": CLIENT, "branch": branch, "customer": customer, **values}).insert(
+        ignore_permissions=True).name
 
 
 @command
@@ -97,6 +101,11 @@ def update_client(id: int, name: str, contact: str, email: str, home_address: st
     cid = _own_client(branch, id)
     values = _details(name, contact, email, home_address)
     _unique(branch, values["client_name"], other_than=cid)
+    customer = frappe.db.get_value(CLIENT, cid, "customer")
+    if customer and frappe.db.exists("Customer", customer):
+        customers.update(customer, values["client_name"], values["contact"], values["email"])
+    else:
+        values["customer"] = customers.ensure(values["client_name"], values["contact"], values["email"])
     frappe.db.set_value(CLIENT, cid, values)
 
 
@@ -110,6 +119,31 @@ def delete_client(id: int) -> None:
     for name in frappe.get_all(printqueue.QUEUE, filters={"client_id": cid}, pluck="name"):
         frappe.db.set_value(printqueue.QUEUE, name, "client_id", None, update_modified=False)
     frappe.delete_doc(CLIENT, cid, ignore_permissions=True)
+
+
+@command
+def search_customers(text: str) -> list[dict]:
+    """ERPNext customers (people) to make a client here: name or phone. Each with its
+    client id here if it is one already."""
+    return customers.search(checks.text(text, "Search") or "", _branch())
+
+
+@command
+def add_client_from_customer(customer: str) -> int:
+    """Make a Customer a client of this branch (its name, phone, email and address);
+    the existing client's id if it is one already."""
+    branch = _branch()
+    licensing.require_active()
+    d = customers.details(checks.text(customer, "Customer", required=True))
+    if not d:
+        raise AppError("NOT_FOUND", "Not found")
+    existing = frappe.db.get_value(CLIENT, {"branch": branch, "customer": d["customer"]}, "name")
+    if existing:
+        return existing
+    values = _details(d["name"], d["contact"], d["email"], d["home_address"])
+    _unique(branch, values["client_name"])
+    return frappe.get_doc({"doctype": CLIENT, "branch": branch, "customer": d["customer"], **values}).insert(
+        ignore_permissions=True).name
 
 
 @command

@@ -2,20 +2,21 @@
  "actions": [],
  "allow_rename": 0,
  "creation": "2026-11-06 21:30:00.000000",
- "modified": "2026-11-06 21:30:00.000000",
+ "modified": "2026-11-14 21:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "module": "RxLabel",
  "name": "RxLabel Client",
  "owner": "Administrator",
  "modified_by": "Administrator",
- "description": "A client of one branch, with labels saved for them.",
+ "description": "A client of one branch, with labels saved for them. Linked to their ERPNext Customer.",
  "field_order": [
   "branch",
   "client_name",
   "contact",
   "email",
-  "home_address"
+  "home_address",
+  "customer"
  ],
  "fields": [
   {
@@ -49,6 +50,15 @@
    "fieldname": "home_address",
    "fieldtype": "Small Text",
    "label": "Home Address"
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "description": "The ERPNext Customer this client is (kept in step: name, phone, email)"
   }
  ],
  "permissions": [

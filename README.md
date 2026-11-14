@@ -10,6 +10,12 @@ users, roles and database.
   Warehouse; the default one is used unless they pick another in RxLabel.
 - **Per branch:** clients and their labels, the print queue, print history,
   label settings. **Shared** across the company: the label library and phrases.
+- **Clients are ERPNext Customers.** Adding or editing a client finds the Customer
+  (same name and phone) or makes one, and keeps its name, phone and email in step;
+  editing the Customer (in Desk or at the POS) updates the client. **Add client** can
+  also search customers by name or phone, so someone added at the POS or at another
+  branch becomes a client here with their details. Deleting a client keeps the Customer.
+  Clients made before this are linked on `migrate`.
 - **Roles:** RxLabel Admin (or System Manager), RxLabel Manager, RxLabel User.
 - **Licence:** one RxLabel key for the company (RxLabel Settings).
 - Printing goes from the browser on the pharmacy PC to the DTPWeb print
