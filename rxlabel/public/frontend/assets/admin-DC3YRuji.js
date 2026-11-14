@@ -1,0 +1,1 @@
+import{ao as t}from"./index-jlJeyXR7.js";function n(){return t("get_db_diagnostics")}function i(a){return t("optimize_database",{operations:a})}function o(){return t("get_general_stats")}function s(){return t("export_diagnostics")}export{n as a,s as e,o as g,i as o};
