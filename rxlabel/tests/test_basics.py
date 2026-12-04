@@ -218,3 +218,19 @@ class TestSettingsKept(IntegrationTestCase):
         finally:
             exp, shared, key = before
             _restore_settings({"license_expires_at": exp, "shared_json": shared}, key)
+
+
+class TestUserNameHook(IntegrationTestCase):
+    """Another app can choose the name printed on labels (rxlabel_user_name hook)."""
+
+    def test_hook_or_full_name(self):
+        from unittest.mock import patch
+
+        from rxlabel import session
+
+        with patch.object(frappe, "get_hooks", return_value=[]):
+            self.assertEqual(session.display_name("x@example.com", "Ama Mensah"), "Ama Mensah")
+        with patch.object(frappe, "get_hooks", return_value=["h"]), patch.object(frappe, "get_attr", return_value=lambda u: "ama"):
+            self.assertEqual(session.display_name("x@example.com", "Ama Mensah"), "ama")
+        with patch.object(frappe, "get_hooks", return_value=["h"]), patch.object(frappe, "get_attr", return_value=lambda u: None):
+            self.assertEqual(session.display_name("x@example.com", "Ama Mensah"), "Ama Mensah")
