@@ -291,6 +291,9 @@ class TestSettings(F1):
         self.assertIsNone(frappe.db.get_value("RxLabel Branch Settings", self.osu, "facility_name"))
 
     def test_theme_is_each_users(self):
+        for who in (USER, MANAGER):  # no desk theme yet: RxLabel's own choice applies
+            self.as_(who)
+            frappe.db.set_value("User", frappe.session.user, "desk_theme", None)
         frappe.set_user("Guest")
         self.assertEqual(ok(api.get_theme), "system")
         ok(api.set_theme, theme="dark")  # kept by the browser
@@ -300,4 +303,16 @@ class TestSettings(F1):
         self.assertEqual(ok(api.get_theme), "dark")
         self.assertEqual(call(api.set_theme, theme="pink")[1]["code"], "VALIDATION")
         self.as_(MANAGER)
+        self.assertEqual(ok(api.get_theme), "system")
+
+    def test_theme_follows_the_desk(self):
+        """The theme is the user's Frappe desk theme, both ways."""
+        self.as_(USER)
+        user = frappe.session.user
+        frappe.db.set_value("User", user, "desk_theme", "Dark")
+        self.assertEqual(ok(api.get_theme), "dark")
+        ok(api.set_theme, theme="light")
+        self.assertEqual(frappe.db.get_value("User", user, "desk_theme"), "Light")
+        ok(api.set_theme, theme="system")
+        self.assertEqual(frappe.db.get_value("User", user, "desk_theme"), "Automatic")
         self.assertEqual(ok(api.get_theme), "system")

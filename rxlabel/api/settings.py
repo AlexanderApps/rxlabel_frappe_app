@@ -16,13 +16,24 @@ from .base import command
 FACILITY = ("facility_name", "facility_address", "facility_contact")
 
 
+# The theme follows the person's Frappe desk theme (User → Desk Theme), both ways:
+# RxLabel opens in the desk's theme, and changing it in RxLabel changes the desk's.
+DESK_THEMES = {"Light": "light", "Dark": "dark", "Automatic": "system"}
+
+
+def _desk_theme(user: str) -> str | None:
+    if not frappe.get_meta("User").has_field("desk_theme"):
+        return None
+    return DESK_THEMES.get(frappe.db.get_value("User", user, "desk_theme"))
+
+
 @command(allow_guest=True)
 def get_theme() -> str:
     # Readable before sign-in (the sign-in page uses it): "system" for guests.
     user = frappe.session.user
     if user in (None, "Guest"):
         return "system"
-    return prefs.user_pref(user, "theme", "system")
+    return _desk_theme(user) or prefs.user_pref(user, "theme", "system")
 
 
 @command(allow_guest=True)
@@ -30,8 +41,13 @@ def set_theme(theme: str) -> None:
     if theme not in access.THEMES:
         raise AppError("VALIDATION", "Unknown theme")
     user = frappe.session.user
-    if user not in (None, "Guest"):  # before sign-in the browser keeps it
-        prefs.set_user_pref(user, "theme", theme)
+    if user in (None, "Guest"):  # before sign-in the browser keeps it
+        return
+    prefs.set_user_pref(user, "theme", theme)
+    if frappe.get_meta("User").has_field("desk_theme"):
+        desk = {v: k for k, v in DESK_THEMES.items()}[theme]
+        frappe.db.set_value("User", user, "desk_theme", desk, update_modified=False)
+        frappe.clear_cache(user=user)
 
 
 @command
